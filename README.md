@@ -161,7 +161,9 @@ pdx1-api
 It listens on `127.0.0.1:8000` by default. Check `GET /health`; useful routes
 include `GET /signals`, `/intel`, `/brief`, and `/graph`, plus `POST /cycle/run`
 to start a cycle through the API. Set `PDX1_API_KEY` to require an `X-API-Key`
-header. The API key is not set by default, which is suitable only for local use.
+header. The API key is not set by default, which is suitable only for local use:
+with a blank key the API logs a warning on loopback and refuses to start on any
+other bind address.
 Set `PDX1_API_HOST` and `PDX1_CORS_ORIGINS` deliberately when configuring access
 from elsewhere.
 
