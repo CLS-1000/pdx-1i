@@ -131,6 +131,12 @@ def content_hash(*parts: str) -> str:
 SignalOrigin = Literal["live", "cache", "fixture"]
 
 
+#: `Signal.meta` key set by an adapter when the source item carried no usable date.
+#: `published_at` then holds fetch time as a placeholder only: such a signal is never
+#: fresh (it fails the velocity gate, scores no recency) and never ranks as newest.
+DATE_MISSING_KEY = "date_missing"
+
+
 class Signal(BaseModel):
     """Raw item emitted by a source adapter, before parsing or scoring."""
 
@@ -162,6 +168,11 @@ class Signal(BaseModel):
     #: seal the source (the newsroom). `url` stays the human-facing link the brief
     #: cites. Set only where the source offers one that carries no home address.
     evidence_url: str | None = None
+
+    @property
+    def date_missing(self) -> bool:
+        """True when the source gave no date and `published_at` is only fetch time."""
+        return bool((self.meta or {}).get(DATE_MISSING_KEY))
 
     @property
     def display_title(self) -> str:
@@ -311,6 +322,10 @@ class IntelligenceRecord(BaseModel):
     origin: SignalOrigin | None = None
     #: The originating signal's evidence_url; see `Signal.evidence_url`.
     evidence_url: str | None = None
+    #: True when the source gave no date (see `DATE_MISSING_KEY`); `published_at` is
+    #: then fetch time. Kept in the payload JSON only -- the `published_at` column
+    #: stays NOT NULL, and queries sort these rows below every dated row.
+    date_missing: bool = False
 
 
 # ── Political web ────────────────────────────────────────────────────────────

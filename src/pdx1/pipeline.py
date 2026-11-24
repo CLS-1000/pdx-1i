@@ -429,7 +429,11 @@ def _anchor(settings: Settings, signals: list[Signal]) -> datetime:
     """
     if settings.live_fetch:
         return datetime.now(timezone.utc)
-    return max((s.published_at for s in signals), default=datetime.now(timezone.utc))
+    # An undated signal's published_at is fetch time; it must not set the anchor.
+    return max(
+        (s.published_at for s in signals if not s.date_missing),
+        default=datetime.now(timezone.utc),
+    )
 
 
 def _run_cycle(
@@ -595,6 +599,7 @@ def _run_cycle(
             dedup_hash=opportunity.signal.dedup_hash,
             url=opportunity.signal.url,
             published_at=opportunity.signal.published_at,
+            date_missing=opportunity.signal.date_missing,
             origin=opportunity.signal.origin,
             evidence_url=opportunity.signal.evidence_url,
         )
@@ -684,7 +689,7 @@ def seed_state(
     cutoff = now - timedelta(days=window_days)
     seeded = 0
     for record in store.iter_jsonl():
-        if cutoff <= record.published_at <= now:
+        if not record.date_missing and cutoff <= record.published_at <= now:
             baselines.baseline(record.source).add(record.confidence, record.published_at)
             seeded += 1
         if latest is not None and record.created_at > latest.produced_at:
