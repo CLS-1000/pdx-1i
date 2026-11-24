@@ -50,3 +50,16 @@ def make_signal(
 def make_parsed(**kwargs) -> ParsedSignal:
     signal = make_signal(**kwargs)
     return ParsedSignal(signal=signal, clean_text=signal.text, keywords=[])
+
+
+@pytest.fixture(autouse=True)
+def _api_binds_loopback(monkeypatch):
+    """
+    Pin the API bind to loopback unless a test sets it.
+
+    `pdx1.config` loads a developer's .env into the environment, so without this
+    the API tests would inherit whatever PDX1_API_HOST that file names and the
+    startup guard (`auth.check_bind_auth`) would judge the developer's machine,
+    not the code. Tests that exercise a public bind set PDX1_API_HOST themselves.
+    """
+    monkeypatch.setenv("PDX1_API_HOST", "127.0.0.1")

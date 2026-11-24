@@ -17,7 +17,9 @@ POST /cycle/run         trigger one full intelligence cycle
 Auth
 ----
 If PDX1_API_KEY is set, every request must carry a matching X-API-Key header.
-If the key is absent or blank, auth is disabled (development mode).
+If the key is absent or blank, auth is disabled (development mode) -- but only on
+a loopback bind. Startup refuses a blank key with a non-loopback PDX1_API_HOST and
+logs a WARNING for a blank key on loopback (see `auth.check_bind_auth`).
 """
 
 from __future__ import annotations
@@ -32,7 +34,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from ..config import Settings
 from ..store import DualWriteStore
-from .auth import require_api_key
+from .auth import check_bind_auth, require_api_key
 from .routes import brief, cycle, graph, intel, leads, signals
 
 logger = logging.getLogger(__name__)
@@ -42,6 +44,9 @@ logger = logging.getLogger(__name__)
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Load settings and open the store on startup; nothing to tear down."""
     settings = Settings.from_env()
+    # Judged against the configured bind address. A direct `uvicorn --host ...`
+    # that overrides PDX1_API_HOST is not visible here; `main()` checks the real one.
+    check_bind_auth(settings.api_host)
     store = DualWriteStore(
         settings.store_path, settings.db_path, settings.briefs_path
     )
@@ -117,6 +122,7 @@ def main() -> None:
     # default nobody picked -- a VM with 0.0.0.0:8000 is reachable by whatever finds
     # the external IP, and the API is guarded only by an API key.
     settings = Settings.from_env()
+    check_bind_auth(settings.api_host)
     logger.info("pdx1-api binding %s:%d", settings.api_host, settings.api_port)
     uvicorn.run(
         "pdx1.api.app:app", host=settings.api_host, port=settings.api_port, reload=False
