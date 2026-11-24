@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 
 import feedparser
 
-from ..models import Signal, SourceType
+from ..models import DATE_MISSING_KEY, Signal, SourceType
 from .base import LiveSourceAdapter
 
 logger = logging.getLogger(__name__)
@@ -54,20 +54,29 @@ _PRIMARY_FEED_URL = FEEDS["OregonLive"]
 _ENVELOPE_KEY = "pdx1_press_feeds"
 
 
-def _entry_datetime(entry: object) -> datetime:
+def _entry_datetime(entry: object) -> datetime | None:
     """
-    Pull a timezone-aware timestamp off a feed entry.
+    The feed entry's timestamp, timezone-aware, or None when it carries no usable date.
 
     feedparser normalises the parsed-time struct to UTC, so a naive struct is UTC by
-    construction. Entries with no usable date fall back to now -- they will then be
-    judged by the velocity gate like anything else rather than being silently dropped.
+    construction. An undated entry is not dropped: the caller stamps fetch time as a
+    placeholder and sets `meta["date_missing"]`, so it fails the velocity gate rather
+    than passing as brand new.
     """
     parsed = getattr(entry, "published_parsed", None) or getattr(
         entry, "updated_parsed", None
     )
     if parsed is None:
-        return datetime.now(timezone.utc)
+        return None
     return datetime(*parsed[:6], tzinfo=timezone.utc)
+
+
+def _dated(entry: object) -> tuple[datetime, dict | None]:
+    """(published_at, meta): the entry date, or fetch time plus the date_missing flag."""
+    when = _entry_datetime(entry)
+    if when is None:
+        return datetime.now(timezone.utc), {DATE_MISSING_KEY: True}
+    return when, None
 
 
 class PortlandPressAdapter(LiveSourceAdapter):
@@ -155,6 +164,7 @@ class PortlandPressAdapter(LiveSourceAdapter):
             if not body:
                 continue
 
+            published_at, meta = _dated(entry)
             signals.append(
                 Signal(
                     source=self.name,
@@ -163,8 +173,9 @@ class PortlandPressAdapter(LiveSourceAdapter):
                     title=title or None,
                     url=getattr(entry, "link", None),
                     author=getattr(entry, "author", None) or outlet,
-                    published_at=_entry_datetime(entry),
+                    published_at=published_at,
                     credibility=self.credibility,
+                    meta=meta,
                 )
             )
 

@@ -266,7 +266,8 @@ class DualWriteStore:
                 """
                 SELECT payload FROM intelligence_records
                  WHERE outcome IN ('ESCALATE', 'CORROBORATED', 'INVESTIGATE')
-                 ORDER BY confidence DESC, julianday(published_at) DESC, record_id DESC
+                 ORDER BY confidence DESC, COALESCE(json_extract(payload, '$.date_missing'), 0),
+                          julianday(published_at) DESC, record_id DESC
                  LIMIT ? OFFSET ?
                 """,
                 (limit, offset),
@@ -310,7 +311,7 @@ class DualWriteStore:
                 SELECT payload FROM intelligence_records
                  WHERE (? IS NULL OR outcome = ?)
                    AND (? IS NULL OR source  = ?)
-                 ORDER BY published_at DESC
+                 ORDER BY COALESCE(json_extract(payload, '$.date_missing'), 0), published_at DESC
                  LIMIT ? OFFSET ?
                 """,
                 (outcome, outcome, source, source, limit, offset),
@@ -606,7 +607,7 @@ class DualWriteStore:
         with closing(self._connect()) as conn:
             rows = conn.execute(
                 "SELECT payload, entity_ids FROM intelligence_records "
-                "ORDER BY published_at DESC"
+                "ORDER BY COALESCE(json_extract(payload, '$.date_missing'), 0), published_at DESC"
             ).fetchall()
 
         out: list[IntelligenceRecord] = []

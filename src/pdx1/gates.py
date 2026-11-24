@@ -61,11 +61,16 @@ class FourGateFilter:
         volume = words >= cfg.min_words
         detail["volume"] = f"{words} words vs >= {cfg.min_words}"
 
-        age = now - signal.published_at
-        velocity = age <= timedelta(hours=cfg.max_age_hours) and age >= timedelta(0)
-        detail["velocity"] = (
-            f"{age.total_seconds() / 3600:.1f}h old vs <= {cfg.max_age_hours}h"
-        )
+        if signal.date_missing:
+            # published_at is only fetch time: an undated item is never fresh.
+            velocity = False
+            detail["velocity"] = "no source date (date_missing) -- never fresh"
+        else:
+            age = now - signal.published_at
+            velocity = age <= timedelta(hours=cfg.max_age_hours) and age >= timedelta(0)
+            detail["velocity"] = (
+                f"{age.total_seconds() / 3600:.1f}h old vs <= {cfg.max_age_hours}h"
+            )
 
         novelty = signal.dedup_hash not in self._seen
         detail["novelty"] = "first occurrence" if novelty else "duplicate content hash"
@@ -113,8 +118,11 @@ def composite_score(
 
     credibility = signal.credibility
 
-    age_hours = max((now - signal.published_at).total_seconds() / 3600, 0.0)
-    recency = 1.0 - min(age_hours / cfg.max_age_hours, 1.0)
+    if signal.date_missing:
+        recency = 0.0  # fetch time is not a publication date
+    else:
+        age_hours = max((now - signal.published_at).total_seconds() / 3600, 0.0)
+        recency = 1.0 - min(age_hours / cfg.max_age_hours, 1.0)
 
     volume = min(parsed.word_count / (cfg.min_words * 4), 1.0)
 
