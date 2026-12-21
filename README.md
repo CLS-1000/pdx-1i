@@ -2,6 +2,10 @@
 
 [Open Citizen Cognisance](https://cls-1000.github.io/pdx-1i/) — the static public landing page.
 
+> **[Early Development]** This project is still being built and tested. Features,
+> results and documentation may change. Check anything important against the
+> original source before relying on it.
+
 PDX-1i is an open-source intelligence (OSINT) engine for public records about
 politics and civic infrastructure in the bi-state Portland metro: Multnomah,
 Washington, and Clackamas counties in Oregon, and Clark County in Washington.
@@ -218,4 +222,6 @@ the linter, Bandit, and test suite on Python 3.12. See
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+© Matthew J. Lakamp. All rights reserved. This is not open source; see
+[`LICENSE`](LICENSE). Issues and data corrections are welcome; outside pull
+requests are not accepted.

@@ -10,7 +10,7 @@ requires-python = ">=3.12"
 authors = [
     {name = "CLS-1000", email = "contact@cls-1000.org"}
 ]
-license = {text = "MIT"}
+license = {text = "Proprietary - All rights reserved"}
 
 # Runtime dependencies of the engine as it stands — everything the pipeline actually
 # imports. Capabilities that are not built yet are extras, so a plain install does not
