@@ -180,7 +180,13 @@ python -m http.server 8300 --directory ui
 # Open http://localhost:8300/webmap.html?api=http://localhost:8000
 ```
 
-The public landing page is `citizen-cognisance.html`. GitHub Pages publishes
+The public landing page is `front.html`: the Citizen Cognisance network drawn on
+the City of Portland's own maps (council districts, neighborhoods, county lines,
+MAX and Streetcar, street map and 2025 aerial from Portland Maps), with a wire of
+spec-1 news-lane stories and a count of House trade reports from the House Clerk.
+Its data is a static snapshot in `ui/front/data/`; officials appear by name there
+as in the confined `citizen-cognisance.html` dataset, which stays as the graph
+view. GitHub Pages publishes
 static UI files only; it does not host the API or run cycles. See
 [`ui/DESIGN.md`](ui/DESIGN.md) for UI conventions.
 

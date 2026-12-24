@@ -1,7 +1,8 @@
 name: Publish site
 
 # Serves the public landing page at the site root. Only ui/ is published:
-# citizen-cognisance.html becomes index.html, the brief viewer moves to
+# front.html (Citizen Cognisance on the city's maps, with its ui/front/ data)
+# becomes index.html, citizen-cognisance.html stays as the graph view, the brief viewer moves to
 # brief.html, and webmap.html keeps its name. Nothing else in the repo ships.
 #
 # Pages has no /api/v1 behind it, so the landing page reports "API offline ·
@@ -34,7 +35,8 @@ jobs:
       - name: Stage site
         run: |
           mkdir _site
-          cp ui/citizen-cognisance.html _site/index.html
+          cp ui/front.html              _site/index.html
+          cp -r ui/front                _site/front
           cp ui/citizen-cognisance.html _site/citizen-cognisance.html
           cp ui/index.html              _site/brief.html
           cp ui/oregon-veto-field.html  _site/oregon-veto-field.html
