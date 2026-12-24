@@ -95,3 +95,11 @@ def test_geo_layers_present_and_attributed(geo):
     assert sorted(f["properties"]["d"] for f in geo["layers"]["council"]) == ["1", "2", "3", "4"]
     assert "City of Portland" in geo["source"]
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", geo["fetched"])
+
+
+def test_switchboard_mark_beside_title(source):
+    """The masthead carries the [SWITCHBOARD] aperture mark in black and white."""
+    assert 'class="sbmark"' in source
+    assert "a [SWITCHBOARD] product" in source
+    mark = source.split('class="sbmark"', 1)[1].split("</span></span>", 1)[0]
+    assert "#E8833A" not in mark and "var(--hot)" not in mark
