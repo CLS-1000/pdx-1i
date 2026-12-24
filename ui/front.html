@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Citizen Cognisance · PDX-1i</title>
+<meta name="claude:search" content="An interactive map of Portland, Oregon's political web drawn on the city's own district, neighborhood, county and transit maps. Pick an office to see its public ties and recent news stories pinned to it, switch between a dark street map and an aerial photo, and read the latest wire. A civic intelligence front page in the style of a dark map room.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--plate:#1C1A17;--plate2:#26231E;--rule:#3A352E;--ink:#EDE7DA;--ink2:#A89F90;--hot:#E8833A;--oversight:#6A9CC0;--funding:#D3A03C;--conflict:#D9705A;--coalition:#55B0A3;--f-d:'Archivo',system-ui,sans-serif;--f-b:'Source Sans 3',system-ui,sans-serif;--f-m:'IBM Plex Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--plate);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip}
+a{color:var(--ink)}h1,h2,h3{font-family:var(--f-d);line-height:1.05;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:12px clamp(16px,3vw,32px);background:var(--plate);border-bottom:1px solid var(--rule)}
+.brand{font:800 17px var(--f-d);letter-spacing:.02em;text-decoration:none}
+.brand span{color:var(--hot)}
+.top nav{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
+.top nav{gap:14px}@media(max-width:520px){.bt{display:none}}
+.top nav a{color:var(--ink2);text-decoration:none;font-size:15px}.top nav a:hover{color:var(--ink)}
+</style>
+<header class="top">
+  <a class="brand" href="#map">[PDX-1i]<span class="bt"> <span>·</span> Citizen Cognisance</span></a>
+  <nav><a href="#map">Map</a><a href="#wire">The wire</a><a href="#congress">Congress</a><a href="#how">How it's made</a><a href="citizen-cognisance.html">Graph view</a></nav>
+</header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 360px;border-bottom:1px solid var(--rule)}
+.stage{position:relative;height:clamp(560px,82vh,900px);overflow:hidden;background:#181613;touch-action:none}
+.mapwrap{position:absolute;inset:0}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#over{pointer-events:none}#over .node{pointer-events:all;cursor:pointer}
+.title{position:absolute;left:clamp(12px,2vw,24px);top:clamp(12px,2vw,20px);max-width:min(400px,calc(100% - 24px));background:rgba(28,26,23,.9);border:1px solid var(--rule);padding:14px 18px;z-index:3}
+.title h1{font-size:clamp(30px,3.4vw,42px);font-weight:800}
+.title p{margin:10px 0 14px;color:var(--ink2);font-size:16px}
+.figs{display:flex;gap:18px;flex-wrap:wrap}
+.figs div{font:700 22px var(--f-d)}.figs small{display:block;font:400 13px var(--f-b);color:var(--ink2)}
+.tools{position:absolute;right:12px;top:12px;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.seg{display:flex;background:rgba(28,26,23,.92);border:1px solid var(--rule)}
+.seg button,.chk{background:none;border:0;padding:0 12px;min-height:40px;font-size:14px;cursor:pointer;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--plate)}
+.layers{background:rgba(28,26,23,.92);border:1px solid var(--rule);padding:6px 4px;display:grid}
+.lbtn{display:none;padding:0 14px;min-height:40px;font-size:14px;cursor:pointer}
+.chk{display:flex;align-items:center;gap:8px;text-align:left;min-height:36px}
+.chk i{width:14px;height:14px;border:1.5px solid currentColor;display:inline-block}
+.chk[aria-pressed=true]{color:var(--ink)}.chk[aria-pressed=true] i{background:var(--hot);border-color:var(--hot)}
+.dockbar{position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(28,26,23,.94);border-top:1px solid var(--rule)}
+.dock{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:7px clamp(12px,2vw,28px)}
+.dock+.dock{border-top:1px solid var(--rule)}
+.dock b{font:600 13px var(--f-b);color:var(--ink2);margin-right:4px;min-width:118px}
+.chip{border:1px solid var(--rule);background:var(--plate2);padding:6px 10px;min-height:34px;font-size:13px;cursor:pointer;border-radius:2px}
+.chip.issue{border-color:#5a4a2c}.chip.on{background:var(--ink);color:var(--plate)}.chip.lit{box-shadow:0 0 0 2px var(--hot)}
+.hint{position:absolute;left:50%;transform:translateX(-50%);bottom:110px;z-index:2;font-size:13px;color:var(--ink2);background:rgba(28,26,23,.85);padding:4px 10px;pointer-events:none}
+.node text{font:500 12px var(--f-b);fill:var(--ink);paint-order:stroke;stroke:#1C1A17;stroke-width:3.5px}
+.ring{fill:none;stroke:var(--hot);stroke-width:2;animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+.tie{fill:none;stroke-width:2;opacity:.9}
+.tie.faint{opacity:.22;stroke-width:1}
+.side{border-left:1px solid var(--rule);padding:22px;overflow:auto;max-height:clamp(560px,82vh,900px);background:var(--plate)}
+.side h2{font-size:28px}.side .role{color:var(--hot);font-size:15px;margin:6px 0 12px}
+.side h3{font:600 14px var(--f-b);color:var(--ink2);margin:20px 0 8px;border-top:1px solid var(--rule);padding-top:12px}
+.side ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.side li button{background:none;border:0;padding:4px 0;text-align:left;cursor:pointer;font-size:15px}
+.side li button:hover{color:var(--hot)}
+.sw{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%}
+.story{border-left:3px solid var(--hot);padding:4px 0 4px 10px}
+.story a{text-decoration:none;font-weight:600}.story a:hover{text-decoration:underline}
+.meta{font-size:13px;color:var(--ink2)}
+.tier{font:500 12px var(--f-m);color:var(--ink2);border:1px solid var(--rule);padding:1px 6px;margin-left:4px;white-space:nowrap}
+.note{font-size:13px;color:var(--ink2);margin-top:16px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--rule);max-height:none}
+ .stage{height:auto}.stage .mapwrap{position:relative;height:68vh;min-height:440px}
+ .dockbar{position:static}
+ .title{position:static;max-width:none;border-width:0 0 1px}.tools{top:auto;bottom:auto}
+ .hint{bottom:12px}.lbtn{display:block}.layers{display:none}.layers.open{display:grid}.dock b{min-width:0;width:100%}}
+</style>
+<section class="hero" id="map" aria-label="Map">
+  <div class="stage" id="stage">
+    <div class="title">
+      <h1>[Citizen Cognisance]</h1>
+      <p>Who holds power in Portland, where they sit, and what's on the wire, drawn on the city's own maps.</p>
+      <div class="figs" id="figs"></div>
+    </div>
+    <div class="mapwrap" id="mapwrap">
+      <svg id="map" role="img" aria-label="Map of Portland with council districts, neighborhoods, county lines and MAX lines"><g id="world"></g></svg>
+      <svg id="over" aria-hidden="false"></svg>
+      <div class="tools">
+        <div class="seg" role="group" aria-label="Base map">
+          <button id="b-streets" aria-pressed="true">Streets</button><button id="b-aerial" aria-pressed="false">Aerial 2025</button>
+        </div>
+        <button class="seg lbtn" id="lbtn" aria-expanded="false" aria-controls="layers">Layers</button><div class="layers" role="group" aria-label="Layers" id="layers"></div>
+      </div>
+      <div class="hint" id="hint">Scroll or pinch to zoom into downtown · pick any office</div>
+    </div>
+    <div class="dockbar"><div class="dock" id="salem"><b>Salem, 47 mi south</b></div><div class="dock" id="issues"><b>Issues</b></div></div>
+  </div>
+  <aside class="side" id="side" aria-live="polite"></aside>
+</section>
+
+<style>
+.band{padding:clamp(32px,5vw,64px) clamp(16px,3vw,32px);border-bottom:1px solid var(--rule)}
+.inner{max-width:1240px;margin:0 auto}
+.band h2{font-size:clamp(30px,3.6vw,44px)}
+.lede{color:var(--ink2);max-width:68ch;margin:12px 0 26px}
+.wire{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.wire article{background:var(--plate2);border:1px solid var(--rule);padding:16px;display:flex;flex-direction:column;gap:8px}
+.wire h3{font:600 18px/1.3 var(--f-b)}
+.wire h3 a{text-decoration:none}.wire h3 a:hover{text-decoration:underline}
+.pins{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+</style>
+<section class="band" id="wire">
+  <div class="inner">
+    <h2>[The Wire]</h2>
+    <p class="lede" id="wirelede"></p>
+    <div class="wire" id="wirelist"></div>
+  </div>
+</section>
+
+<style>
+.cong{display:grid;gap:10px;max-width:900px}
+.crow{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:14px;align-items:center}
+.crow .bar{height:14px;background:var(--plate2);border:1px solid var(--rule)}
+.crow .bar i{display:block;height:100%;background:var(--hot)}
+.crow b{font-weight:600}.crow a{font-size:14px;color:var(--ink2)}
+.cnote{border-left:3px solid var(--coalition);padding:8px 12px;margin:22px 0 0;max-width:900px}
+@media(max-width:600px){.crow{grid-template-columns:1fr auto}.crow .bar{grid-column:1/-1;order:3}}
+</style>
+<section class="band" id="congress">
+  <div class="inner">
+    <h2>[Congress Lane]</h2>
+    <p class="lede" id="conglede"></p>
+    <div class="cong" id="conglist"></div>
+    <p class="cnote" id="congnote"></p>
+  </div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0;border:1px solid var(--rule)}
+.steps div{padding:22px;border-right:1px solid var(--rule)}.steps div:last-child{border-right:0}
+.steps b{display:block;font:700 40px var(--f-d);color:var(--hot)}
+.steps h3{font-size:20px;margin:8px 0}
+.steps p{margin:0;color:var(--ink2)}
+@media(max-width:600px){.steps div{border-right:0;border-bottom:1px solid var(--rule)}}
+</style>
+<section class="band" id="how">
+  <div class="inner">
+    <h2>[How It's Made]</h2>
+    <p class="lede">Three layers, each one public and each one traceable to where it came from.</p>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<style>
+footer{padding:28px clamp(16px,3vw,32px);color:var(--ink2);font-size:14px}
+footer p{max-width:1240px;margin:4px auto}
+</style>
+<footer>
+  <p>PDX-1i is in early stages of development. A tie on this map describes public structure, not wrongdoing.</p>
+  <p id="credit"></p>
+  <p>© 2026 Matthew J. Lakamp. All rights reserved.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REL={oversight:'var(--oversight)',funding:'var(--funding)',conflict:'var(--conflict)',coalition:'var(--coalition)'};
+const RELN={oversight:'Oversight',funding:'Funding',conflict:'Conflict',coalition:'Coalition'};
+const MAXC={Blue:'#2D7FC1',Green:'#2FA46B',Red:'#E0464F',Yellow:'#F2C230',Orange:'#E2763A',WES:'#9A8F80',Auxiliary:'#7d766b'};
+const LAYERS=[['council','Council districts',1],['hoods','Neighborhoods',1],['counties','Metro + county lines',1],['transit','MAX + Streetcar',1],['ties','All ties',0]];
+
+Promise.all([fetch('front/data/site.json').then(r=>r.json()),fetch('front/data/geo.json').then(r=>r.json())]).then(([D,G])=>start(D,G)).catch(e=>{document.getElementById('side').textContent='The map data did not load: '+e.message});
+
+function start(D,G){
+  const {x0,x1,y0,y1,W,H}=G.bbox, R=6378137, s=W/((x1-x0)/R);
+  const proj=d3.geoMercator().scale(s).translate([-x0/R*s,y1/R*s]);
+  const path=d3.geoPath(proj);
+  const byId=new Map(D.nodes.map(n=>[n.id,n]));
+  const L=G.layers;
+  const rewind=f=>{if(/Polygon/.test(f.geometry.type)&&d3.geoArea(f)>2*Math.PI){const g=f.geometry;(g.type==='Polygon'?[g.coordinates]:g.coordinates).forEach(p=>p.forEach(r=>r.reverse()))}return f};
+  ['council','hoods','counties','ugb','city'].forEach(k=>L[k].forEach(rewind));
+  const world=d3.select('#world'), svg=d3.select('#map'), over=d3.select('#over');
+  const stage=document.getElementById('mapwrap');
+
+  // base images
+  const base=world.append('g');
+  const imgS=base.append('image').attr('href','front/img/streets.jpg').attr('width',W).attr('height',H);
+  const imgA=base.append('image').attr('href','front/img/aerial.jpg').attr('width',W).attr('height',H).attr('opacity',0);
+  const shade=base.append('rect').attr('width',W).attr('height',H).attr('fill','#1C1A17').attr('opacity',0);
+
+  const g={};
+  g.counties=world.append('g');
+  g.counties.selectAll('path').data(L.counties).join('path').attr('d',path).attr('fill','none').attr('stroke','#B9AE98').attr('stroke-width',1.6).attr('vector-effect','non-scaling-stroke').attr('stroke-dasharray','6 4');
+  g.counties.append('path').datum(L.ugb[0]).attr('d',path).attr('fill','none').attr('stroke','#55B0A3').attr('stroke-width',1.4).attr('vector-effect','non-scaling-stroke').attr('stroke-dasharray','2 4');
+  g.hoods=world.append('g');
+  g.hoods.selectAll('path').data(L.hoods).join('path').attr('d',path).attr('fill','none').attr('stroke','#8a8070').attr('stroke-opacity',.45).attr('stroke-width',.7).attr('vector-effect','non-scaling-stroke').append('title').text(d=>d.properties.n);
+  g.council=world.append('g');
+  const dcol=['#6A9CC0','#D3A03C','#55B0A3','#D9705A'];
+  g.council.selectAll('path').data(L.council).join('path').attr('d',path).attr('fill',(d,i)=>dcol[(+d.properties.d-1)%4]).attr('fill-opacity',.10).attr('stroke',(d)=>dcol[(+d.properties.d-1)%4]).attr('stroke-width',2.2).attr('vector-effect','non-scaling-stroke');
+  g.council.append('path').datum(L.city[0]).attr('d',path).attr('fill','none').attr('stroke','#EDE7DA').attr('stroke-opacity',.6).attr('stroke-width',1.5).attr('vector-effect','non-scaling-stroke');
+  const cent={};L.council.forEach(f=>cent[f.properties.d]=path.centroid(f));
+  const dlab=g.council.selectAll('text').data(L.council).join('text').attr('x',d=>cent[d.properties.d][0]).attr('y',d=>cent[d.properties.d][1]).attr('text-anchor','middle').attr('fill',(d)=>dcol[(+d.properties.d-1)%4]).attr('font-family','Archivo').attr('font-weight',800).attr('font-size',34).attr('opacity',.85).text(d=>'District '+d.properties.d);
+  g.transit=world.append('g');
+  const mc=n=>{for(const k in MAXC) if((n||'').startsWith(k)) return MAXC[k]; return '#9A8F80'};
+  g.transit.selectAll('path.m').data(L.max).join('path').attr('d',path).attr('fill','none').attr('stroke',d=>mc(d.properties.n)).attr('stroke-width',2.6).attr('vector-effect','non-scaling-stroke').append('title').text(d=>d.properties.n);
+  g.transit.selectAll('path.s').data(L.streetcar).join('path').attr('d',path).attr('fill','none').attr('stroke','#C7B9E8').attr('stroke-width',1.6).attr('stroke-dasharray','4 2').attr('vector-effect','non-scaling-stroke').append('title').text(d=>'Portland Streetcar · '+d.properties.n);
+
+  // anchors (map px)
+  const perD={};
+  D.nodes.forEach(n=>{
+    if(n.district){const c=cent[n.district];const i=(perD[n.district]=(perD[n.district]||0)+1);n.ax=c[0]+(i-2)*14;n.ay=c[1]+(i%2)*10}
+    else if(n.ll){const p=proj([n.ll[1],n.ll[0]]);n.ax=p[0];n.ay=p[1]}
+  });
+  const onMap=D.nodes.filter(n=>n.ax!=null);
+  const sigBy={};D.signals.forEach(s=>s.nodes.forEach(id=>(sigBy[id]=sigBy[id]||[]).push(s)));
+  const deg={};D.links.forEach(l=>{deg[l.s]=(deg[l.s]||0)+1;deg[l.t]=(deg[l.t]||0)+1});
+
+  // figures, docks, layers
+  const nOff=D.nodes.filter(n=>n.cat!=='issues').length;
+  document.getElementById('figs').innerHTML=[[nOff,'offices + bodies'],[D.links.length,'public ties'],[4,'council districts'],[D.signals.length,'stories on the wire']].map(([v,l])=>`<div>${v}<small>${l}</small></div>`).join('');
+  const dock=(id,list,cls)=>{document.getElementById(id).insertAdjacentHTML('beforeend',list.map(n=>`<button class="chip ${cls}" data-id="${esc(n.id)}">${esc(n.label.replace(/\n/g,' '))}${sigBy[n.id]?' ●':''}</button>`).join(''))};
+  dock('salem',D.nodes.filter(n=>n.dock==='salem'),'');
+  dock('issues',D.nodes.filter(n=>n.dock==='issues'),'issue');
+  const on={};LAYERS.forEach(([k,,v])=>on[k]=!!v);
+  document.getElementById('layers').innerHTML=LAYERS.map(([k,l])=>`<button class="chk" data-k="${k}" aria-pressed="${on[k]}"><i></i>${l}</button>`).join('');
+  document.getElementById('layers').onclick=e=>{const b=e.target.closest('.chk');if(!b)return;const k=b.dataset.k;on[k]=!on[k];b.setAttribute('aria-pressed',on[k]);if(g[k])g[k].attr('display',on[k]?null:'none');draw()};
+  document.getElementById('lbtn').onclick=e=>{const o=document.getElementById('layers').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o)};
+  const setBase=a=>{imgA.attr('opacity',a?1:0);imgS.attr('opacity',a?0:1);shade.attr('opacity',a?.28:0);document.getElementById('b-aerial').setAttribute('aria-pressed',a);document.getElementById('b-streets').setAttribute('aria-pressed',!a)};
+  document.getElementById('b-aerial').onclick=()=>setBase(true);document.getElementById('b-streets').onclick=()=>setBase(false);
+
+  // zoom
+  let T=d3.zoomIdentity,k0=1;
+  const zoom=d3.zoom().on('zoom',e=>{T=e.transform;world.attr('transform',T);dlab.attr('font-size',22/T.k).attr('dy',30/T.k);sched();if(T.k>k0*1.3)document.getElementById('hint').style.display='none'});
+  svg.call(zoom);
+  const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;k0=Math.max(w/W,h/H)*1.15;zoom.scaleExtent([k0*.85,k0*5]).translateExtent([[0,0],[W,H]]);
+    const c=proj([-122.655,45.523]);svg.call(zoom.transform,d3.zoomIdentity.translate(w/2-c[0]*k0,h*.46-c[1]*k0).scale(k0))};
+  new ResizeObserver(()=>{fit()}).observe(stage);
+
+  // nodes in screen space
+  const ng=over.append('g'), tg=over.insert('g',':first-child');
+  let sel=null,hov=null,raf=0;
+  const sched=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;layout();draw()})};
+  const rad=n=>n.cat==='jurisdictions'?8:n.cat==='entities'?6:6.5;
+  function layout(){
+    onMap.forEach(n=>{const tx=T.applyX(n.ax),ty=T.applyY(n.ay);n.tx=tx;n.ty=ty;if(n.x==null){n.x=tx;n.y=ty}});
+    const sim=d3.forceSimulation(onMap).stop().force('x',d3.forceX(d=>d.tx).strength(.25)).force('y',d3.forceY(d=>d.ty).strength(.25)).force('c',d3.forceCollide(d=>rad(d)+5));
+    for(let i=0;i<60;i++)sim.tick();
+  }
+  const shape=n=>n.cat==='jurisdictions'?d3.symbolSquare:n.cat==='entities'?d3.symbolDiamond:d3.symbolCircle;
+  const fill=n=>n.cat==='people'?'#EDE7DA':n.cat==='entities'?'#55B0A3':'#6A9CC0';
+  const short=n=>{const p=n.label.split('\n');return n.cat==='people'?p[p.length-1]:n.label.replace(/\n/g,' ')};
+  function pos(id){const n=byId.get(id);if(n.ax!=null)return[n.x,n.y];const b=document.querySelector(`.chip[data-id="${CSS.escape(id)}"]`);if(!b||!b.offsetParent)return null;const r=b.getBoundingClientRect(),s=stage.getBoundingClientRect(),bar=document.querySelector('.dockbar').getBoundingClientRect();return[r.left+r.width/2-s.left,Math.min(r.top,bar.top)-s.top-2]}
+  function draw(){
+    const k=T.k/k0, focus=sel||hov;
+    const near=new Set();if(focus){near.add(focus);D.links.forEach(l=>{if(l.s===focus)near.add(l.t);if(l.t===focus)near.add(l.s)})}
+    const nodes=ng.selectAll('g.node').data(onMap,d=>d.id).join(en=>{const q=en.append('g').attr('class','node').attr('tabindex',0).attr('role','button');
+      q.append('line').attr('class','lead').attr('stroke','#EDE7DA').attr('stroke-opacity',.35);
+      q.filter(d=>sigBy[d.id]).append('circle').attr('class','ring').attr('r',d=>rad(d)+2);
+      q.append('path').attr('class','m').attr('d',d=>d3.symbol(shape(d),Math.PI*(rad(d)+1)**2)()).attr('fill',fill).attr('stroke','#1C1A17').attr('stroke-width',1.5);
+      q.append('text').attr('x',d=>rad(d)+5).attr('y',4);
+      q.append('title').text(d=>d.label.replace(/\n/g,' ')+' · '+d.role);
+      q.on('click',(e,d)=>pick(d.id)).on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(d.id)}}).on('mouseenter',(e,d)=>{hov=d.id;draw()}).on('mouseleave',()=>{hov=null;draw()});return q});
+    nodes.attr('transform',d=>`translate(${d.x},${d.y})`).attr('aria-label',d=>d.label.replace(/\n/g,' ')+', '+d.role).attr('opacity',d=>!focus||near.has(d.id)?1:.3);
+    nodes.select('line.lead').attr('x2',d=>d.tx-d.x).attr('y2',d=>d.ty-d.y);
+    nodes.select('text').text(d=>(k>=2.2||near.has(d.id)||sigBy[d.id]&&k>=1.2)?short(d):'');
+    nodes.select('path.m').attr('stroke',d=>d.id===sel?'#E8833A':'#1C1A17').attr('stroke-width',d=>d.id===sel?3:1.5);
+    const ls=focus?D.links.filter(l=>l.s===focus||l.t===focus):on.ties?D.links:[];
+    const segs=ls.map(l=>{const a=pos(l.s),b=pos(l.t);return a&&b?{l,a,b}:null}).filter(Boolean);
+    tg.selectAll('path').data(segs).join('path').attr('class',focus?'tie':'tie faint').attr('stroke',d=>REL[d.l.rel]||'#999').attr('d',({a,b})=>{const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1];return`M${a}Q${mx-dy*.18},${my+dx*.18} ${b}`});
+    document.querySelectorAll('.chip[data-id]').forEach(c=>{c.classList.toggle('on',c.dataset.id===sel);c.classList.toggle('lit',!!focus&&near.has(c.dataset.id)&&c.dataset.id!==sel)});
+  }
+  document.querySelectorAll('.dock').forEach(d=>d.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)pick(b.dataset.id)}));
+
+  // side panel
+  const side=document.getElementById('side');
+  const storyHTML=s=>`<div class="story"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.h)}</a><div class="meta">${esc(s.src)} · ${esc(s.date)}<span class="tier">${s.tier==='rule_based'?'triage lead':'not yet stamped'}</span></div></div>`;
+  function intro(){side.innerHTML=`<h2>[Pick an Office]</h2><p class="role">Every dot is a seat, a body or an agency, placed where it sits.</p>
+    <p>Councilors sit in their district. City, county and court offices sit at their buildings downtown. The governor, legislature and state courts are docked below: they sit in Salem.</p>
+    <h3>On the wire</h3><ul>${Object.keys(sigBy).sort((a,b)=>sigBy[b].length-sigBy[a].length).map(id=>`<li><button data-id="${esc(id)}"><span class="sw" style="background:var(--hot)"></span>${esc(byId.get(id).label.replace(/\n/g,' '))} · ${sigBy[id].length} ${sigBy[id].length>1?'stories':'story'}</button></li>`).join('')}</ul>
+    <h3>Tie colors</h3><ul>${Object.keys(RELN).map(r=>`<li><span class="sw" style="background:${REL[r]}"></span>${RELN[r]}</li>`).join('')}</ul>`}
+  function pick(id){
+    sel=sel===id?null:id;draw();
+    if(!sel)return intro();
+    const n=byId.get(id);
+    const ties=D.links.filter(l=>l.s===id||l.t===id).map(l=>({o:byId.get(l.s===id?l.t:l.s),l}));
+    side.innerHTML=`<h2>${esc(n.label.replace(/\n/g,' '))}</h2><p class="role">${esc(n.role)}${n.district?' · District '+esc(n.district):''}${n.dock==='salem'?' · Salem':''}</p><p>${esc(n.desc)}</p>
+      ${sigBy[id]?`<h3>In the wire · ${sigBy[id].length}</h3><ul>${sigBy[id].map(s=>`<li>${storyHTML(s)}</li>`).join('')}</ul>`:''}
+      <h3>Public ties · ${ties.length}</h3><ul>${ties.map(({o,l})=>`<li><button data-id="${esc(o.id)}"><span class="sw" style="background:${REL[l.rel]||'#999'}"></span>${esc(o.label.replace(/\n/g,' '))}${l.label?' · '+esc(l.label):''}</button></li>`).join('')}</ul>
+      <p class="note">A tie describes public structure, not a finding. Stories are spec-1 triage leads: scored and filtered, not yet checked by an editor.</p>`;
+  }
+  side.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)pick(b.dataset.id)});
+  intro();
+
+  // wire
+  const ws=[...D.signals].sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('wirelede').textContent=`${ws.length} Oregon and Portland stories from SPEC-1's news lane, pinned to the offices their text names. Latest run ${D.run}, ${D.run_date}. These are triage leads: scored and filtered by rules, not yet checked by a model or an editor.`;
+  document.getElementById('wirelist').innerHTML=ws.map(s=>`<article><div class="meta">${esc(s.src)} · ${esc(s.date)}<span class="tier">${s.tier==='rule_based'?'triage lead':'not yet stamped'}</span></div><h3><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.h)}</a></h3><div class="pins">${s.nodes.length?'':'<span class="meta">Oregon-wide · names no office on this map</span>'}${s.nodes.map(id=>`<button class="chip" data-go="${esc(id)}">${esc(byId.get(id).label.replace(/\n/g,' '))}</button>`).join('')}</div></article>`).join('');
+  document.getElementById('wirelist').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;document.getElementById('map').scrollIntoView({behavior:'smooth'});sel=null;pick(b.dataset.go)});
+
+  // congress
+  const C=D.congress, mx=Math.max(...C.members.map(m=>m.n));
+  document.getElementById('conglede').textContent=`Stock trade reports (periodic transaction reports) filed in 2026 by Oregon and Washington members of the U.S. House: ${C.total} reports from ${C.members.length} members. Counted from the House Clerk's official disclosure index, fetched ${C.fetched}. A report is a filing, not a judgment on the trades in it.`;
+  document.getElementById('conglist').innerHTML=C.members.map(m=>`<div class="crow"><div><b>${esc(m.name)}</b> <span class="meta">${esc(m.dist.slice(0,2))}-${esc(m.dist.slice(2))}</span></div><div class="bar" title="${m.n} reports"><i style="width:${(m.n/mx*100).toFixed(1)}%"></i></div><div>${m.n} · <a href="${esc(m.reports[0].url)}" target="_blank" rel="noopener">latest ${esc(m.last)}</a></div></div>`).join('');
+  document.getElementById('congnote').textContent='None of the '+C.total+' reports came from Oregon\'s 1st, 3rd or 5th district or Washington\'s 3rd, the House districts that cover the Portland metro. Senate reports are not included yet.';
+
+  // how
+  document.getElementById('steps').innerHTML=[
+    ['City geography','Council districts, neighborhoods, county lines, the urban growth boundary and every MAX and Streetcar line come straight from Portland Maps, the City of Portland\'s public map service. The street map and 2025 aerial are the city\'s own.'],
+    ['The political web',`${nOff} offices, bodies and agencies and the ${D.links.length} public ties between them: oversight, funding, coalition and conflict. Officeholders checked against portland.gov, multco.us, the federal court and TriMet on ${D.roster_checked}.`],
+    ['The wire','SPEC-1 reads the region\'s newsrooms every day. Stories whose text names an office on this map are pinned to it, with the run that found them and their tier.']
+  ].map(([h,p],i)=>`<div><b>${i+1}</b><h3>[${h}]</h3><p>${p}</p></div>`).join('');
+  document.getElementById('credit').textContent='Map data and imagery: City of Portland, Oregon, Portland Maps (portlandmaps.com), fetched '+G.fetched+'. Stories link to their publishers.';
+}
+}
+</script>
+</body>
+</html>
