@@ -28,7 +28,7 @@ def test_pages_never_publishes_the_archive() -> None:
     assert ARCHIVED not in text
 
 
-def test_hand_coded_political_web_is_archived_not_served() -> None:
-    assert (ROOT / "archive" / "political-web" / ARCHIVED).is_file()
+def test_hand_coded_political_web_is_not_in_the_repo() -> None:
+    assert not (ROOT / "archive" / "political-web" / ARCHIVED).exists()
     assert not (ROOT / ARCHIVED).exists()
     assert not (ROOT / "ui" / ARCHIVED).exists()
